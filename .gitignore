@@ -1,5 +1,21 @@
+# Docs-only guides
 node_modules/
 dist/
+.lycheecache
+examples/out/
+examples/**/tmp/
 *.log
+
+# Editors and OS
+.idea/
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+*.swp
 .DS_Store
 Thumbs.db
+
+# Env files (never commit secrets)
+.env
+.env.*
+!.env.example

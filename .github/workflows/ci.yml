@@ -1,0 +1,83 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    # Weekly link check: external links rot even when nobody pushes.
+    - cron: "0 6 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  markdown:
+    name: Lint markdown
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: DavidAnson/markdownlint-cli2-action@v20
+        with:
+          globs: |
+            **/*.md
+            !node_modules
+
+  links:
+    name: Check links and anchors
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Restore lychee cache
+        uses: actions/cache@v4
+        with:
+          path: .lycheecache
+          key: lychee-${{ github.sha }}
+          restore-keys: lychee-
+      - uses: lycheeverse/lychee-action@v2
+        with:
+          args: >-
+            --cache --max-cache-age 3d
+            --include-fragments
+            --accept 200,206,429
+            --exclude-path node_modules
+            './**/*.md'
+          fail: true
+
+  examples:
+    name: Lint and run examples
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: ShellCheck every example script
+        run: |
+          shopt -s globstar nullglob
+          files=(examples/**/*.sh)
+          if [ ${#files[@]} -gt 0 ]; then shellcheck --severity=warning "${files[@]}"; fi
+      - name: Run the examples test suite
+        run: bash examples/run-all.sh
+
+  docker:
+    name: Examples image builds and runs
+    needs: examples
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          push: false
+          tags: guide-examples:ci
+      - name: Run the examples as the unprivileged learner user
+        run: docker run --rm guide-examples:ci
+      - name: Run the root-only exercise (creates users inside the container)
+        run: >-
+          docker run --rm -u root -e LEARN_LINUX_ALLOW_SYSTEM_CHANGES=1 guide-examples:ci
+          bash examples/02-permissions/exercise-shared-dir.sh
