@@ -36,7 +36,7 @@ assert_eq "137" "$status" "SIGKILL (9) gives 137, the usual OOM-kill code"
 
 # timeout(1) reports 124 when it had to stop the command.
 assert_status 124 "timeout returns 124 on expiry" timeout 0.2 sleep 5
-assert_status 137 "timeout -s KILL returns 128+9" timeout -s KILL 0.2 sleep 5
+assert_status 137 "timeout --preserve-status -s KILL returns 128+9" timeout --preserve-status -s KILL 0.2 sleep 5
 
 # Pipelines: by default the status is the last command's.
 set +o pipefail
