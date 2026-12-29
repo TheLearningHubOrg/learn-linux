@@ -26,9 +26,9 @@ assert_status 0 "plain wait ignores job failures" wait
 
 # wait -n returns as soon as any job finishes (bash 4.3+).
 bash -c 'sleep 1' & slow=$!
-bash -c 'sleep 0.1; exit 7' &
+bash -c 'sleep 0.1; exit 7' & fast=$!
 s=0
-wait -n || s=$?
+wait -n "$slow" "$fast" || s=$?
 assert_eq "7" "$s" "wait -n reports the first job to finish"
 kill "$slow" 2>/dev/null || true
 wait "$slow" 2>/dev/null || true

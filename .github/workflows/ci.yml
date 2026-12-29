@@ -45,6 +45,7 @@ jobs:
             --cache --max-cache-age 3d
             --include-fragments
             --accept 200,206,429
+            --exclude '^https://www\.linkedin\.com/'
             --exclude-path node_modules
             './**/*.md'
           fail: true
